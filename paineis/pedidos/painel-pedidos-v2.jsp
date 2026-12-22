@@ -1,111 +1,425 @@
 <%@ page language="java" contentType="text/html; charset=UTF-8" pageEncoding="UTF-8" isELIgnored="false" %>
-<%@ taglib uri="http://java.sun.com/jstl/core_rt" prefix="c" %>
-<%@ taglib uri="/WEB-INF/tld/sankhyaUtil.tld" prefix="snk" %>
-<!DOCTYPE html>
-<html lang="pt-BR">
-<head>
-<meta charset="UTF-8">
-<title>Carteira de pedidos</title>
-<snk:load/>
-<style>
-*{box-sizing:border-box}
-body{font-family:Roboto,Arial,sans-serif;margin:0;padding:20px;background:#f5f7fa;color:#1f2933;font-size:14px}
-.topo{padding-right:44px;display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;margin-bottom:16px}
-h1{font-size:20px;margin:0}
-#busca{width:280px;max-width:100%;padding:9px 12px;border:1px solid #d3d9e0;border-radius:8px;font-size:14px}
-.cards{display:flex;gap:12px;margin-bottom:16px}
-.card{flex:1;border:2px solid transparent;background:#fff;border-radius:10px;padding:12px 16px;text-align:left;cursor:pointer;font:inherit;color:#616e7c}
-.card b{display:block;font-size:28px;color:#1f2933}
-.card.on{border-color:#2f80ed;background:#eef5ff}
-.tipos{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}
-.tipos button{border:1px solid #d3d9e0;background:#fff;border-radius:16px;padding:6px 14px;cursor:pointer;font:inherit}
-.tipos button.on{background:#1f2933;border-color:#1f2933;color:#fff}
-.item{background:#fff;border-radius:10px;margin-bottom:8px}
-.linha{display:flex;width:100%;gap:16px;align-items:center;border:0;background:none;padding:12px 16px;text-align:left;cursor:pointer;font:inherit;color:inherit}
-.quem{flex:1;min-width:0}
-.quem b{display:block}
-.sub{color:#616e7c;font-size:13px}
-.valor{width:150px;text-align:right;font-weight:bold}
-.tit .valor{width:auto}
-.card small{display:block;font-size:13px}
-.tit{display:grid;grid-template-columns:1fr 90px 110px 130px auto;gap:12px;align-items:center;padding:8px 16px;border-top:1px solid #eef1f4;font-size:13px}
-.tit button{border:1px solid #d3d9e0;background:#fff;border-radius:8px;padding:4px 10px;cursor:pointer;font:inherit}
-.itens{padding:0 16px 8px 32px;font-size:13px;color:#616e7c}
-.itens div{display:flex;justify-content:space-between;gap:12px;padding:3px 0}
-.fone{padding:8px 16px;border-top:1px solid #eef1f4;color:#616e7c}
-.dias{width:80px;text-align:center;border-radius:14px;padding:4px 0;background:#eef1f4;font-size:13px}
-.dias.velho{background:#fdecea;color:#a61b1b;font-weight:bold}
-.det{border-top:1px solid #eef1f4;padding:12px 16px;display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px}
-.det .todo{grid-column:1/-1;white-space:pre-wrap}
-.det span{display:block;color:#616e7c;font-size:12px}
-.vazio{text-align:center;color:#616e7c;padding:30px}
-.abas{display:flex;gap:4px;border-bottom:1px solid #d3d9e0;margin-bottom:16px}
-.abas button{border:0;background:none;padding:8px 14px;cursor:pointer;font:inherit;color:#616e7c;border-bottom:3px solid transparent}
-.abas button.on{color:#1f2933;font-weight:bold;border-bottom-color:#2f80ed}
-.graficos{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px}
-.graf{background:#fff;border-radius:10px;padding:16px}
-.graf h2{font-size:14px;margin:0;color:#616e7c;font-weight:normal}
-.graf .num{font-size:30px;font-weight:bold;margin:4px 0}
-.barra{display:grid;grid-template-columns:110px 1fr 120px;gap:8px;align-items:center;margin-top:10px;font-size:13px}
-.trilho{background:#eef1f4;border-radius:6px;height:12px}
-.trilho div{background:#2f80ed;border-radius:6px;height:12px}
-.barra span:last-child{text-align:right;color:#616e7c}
-[hidden]{display:none!important}
-.erro{background:#fdecea;color:#a61b1b;padding:10px;border-radius:6px}
-@media(max-width:600px){.tit{grid-template-columns:1fr 1fr}.valor{width:auto}}
-</style>
-</head>
-<body>
+  <%@ taglib uri="http://java.sun.com/jstl/core_rt" prefix="c" %>
+    <%@ taglib uri="/WEB-INF/tld/sankhyaUtil.tld" prefix="snk" %>
+      <!DOCTYPE html>
+      <html lang="pt-BR">
 
-<c:catch var="erro">
-<snk:query var="q" dataSource="MGEDS">
-SELECT C.NUNOTA AS NUNOTA,
-       C.NUMNOTA AS NUMNOTA,
-       C.STATUSNOTA AS STATUSNOTA,
-       C.CODPARC AS CODPARC,
-       P.NOMEPARC AS CLIENTE,
-       NVL(V.APELIDO,'Sem vendedor') AS VENDEDOR,
-       NVL(E.NOMEFANTASIA,TO_CHAR(C.CODEMP)) AS EMPRESA,
-       TO_CHAR(C.DTNEG,'DD/MM/YYYY') AS DATA,
-       TRUNC(SYSDATE) - TRUNC(C.DTNEG) AS DIAS,
-       PR.DESCRPROD AS PRODUTO,
-       I.CODVOL AS UNIDADE,
-       I.QTDNEG - NVL(I.QTDENTREGUE,0) AS QTD,
-       ROUND((I.QTDNEG - NVL(I.QTDENTREGUE,0)) / NULLIF(I.QTDNEG,0) * (I.VLRTOT - NVL(I.VLRDESC,0)),2) AS VALOR
-  FROM TGFCAB C
- INNER JOIN TGFITE I ON I.NUNOTA = C.NUNOTA
- INNER JOIN TGFPRO PR ON PR.CODPROD = I.CODPROD
- INNER JOIN TGFPAR P ON P.CODPARC = C.CODPARC
-  LEFT JOIN TGFVEN V ON V.CODVEND = C.CODVEND
-  LEFT JOIN TSIEMP E ON E.CODEMP = C.CODEMP
- WHERE C.TIPMOV = 'P'
-   AND C.PENDENTE = 'S'
-   AND I.PENDENTE = 'S'
-   AND I.SEQUENCIA > 0
-   AND NVL(I.USOPROD,'R') <> 'D'
-   AND I.QTDNEG > NVL(I.QTDENTREGUE,0)
- ORDER BY C.DTNEG, C.NUNOTA, I.SEQUENCIA
-</snk:query>
-</c:catch>
+      <head>
+        <meta charset="UTF-8">
+        <title>Carteira de pedidos</title>
+        <snk:load />
+        <style>
+          * {
+            box-sizing: border-box
+          }
 
-<div class="topo"><h1>Carteira de pedidos</h1><input type="search" id="busca" placeholder="Buscar cliente, pedido ou produto"></div>
-<div class="abas" id="abas"></div>
-<c:if test="${not empty erro}"><div class="erro">Não foi possível consultar os pedidos: <c:out value="${erro}"/></div></c:if>
+          body {
+            font-family: Roboto, Arial, sans-serif;
+            margin: 0;
+            padding: 20px;
+            background: #f5f7fa;
+            color: #1f2933;
+            font-size: 14px
+          }
 
-<table id="dados" hidden><tbody>
-<c:forEach items="${q.rows}" var="r">
-<tr><td><c:out value="${r.NUNOTA}"/></td><td><c:out value="${r.NUMNOTA}"/></td><td><c:out value="${r.STATUSNOTA}"/></td><td><c:out value="${r.CODPARC}"/></td><td><c:out value="${r.CLIENTE}"/></td><td><c:out value="${r.VENDEDOR}"/></td><td><c:out value="${r.EMPRESA}"/></td><td><c:out value="${r.DATA}"/></td><td><c:out value="${r.DIAS}"/></td><td><c:out value="${r.PRODUTO}"/></td><td><c:out value="${r.UNIDADE}"/></td><td><c:out value="${r.QTD}"/></td><td><c:out value="${r.VALOR}"/></td></tr>
-</c:forEach>
-</tbody></table>
+          .topo {
+            padding-right: 44px;
+            display: flex;
+            flex-wrap: wrap;
+            gap: 12px;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 16px
+          }
 
-<div id="titulos">
-<div class="cards" id="cards"></div>
-<div class="tipos" id="tipos"></div>
-<div id="lista"></div>
-</div>
-<div class="graficos" id="graficos" hidden></div>
-<script>
-var CAMPOS=['NUNOTA','NUMNOTA','STATUSNOTA','CODPARC','CLIENTE','VENDEDOR','EMPRESA','DATA','DIAS','PRODUTO','UNIDADE','QTD','VALOR'];
+          h1 {
+            font-size: 20px;
+            margin: 0
+          }
+
+          #busca {
+            width: 280px;
+            max-width: 100%;
+            padding: 9px 12px;
+            border: 1px solid #d3d9e0;
+            border-radius: 8px;
+            font-size: 14px
+          }
+
+          .cards {
+            display: flex;
+            gap: 12px;
+            margin-bottom: 16px
+          }
+
+          .card {
+            flex: 1;
+            border: 2px solid transparent;
+            background: #fff;
+            border-radius: 10px;
+            padding: 12px 16px;
+            text-align: left;
+            cursor: pointer;
+            font: inherit;
+            color: #616e7c
+          }
+
+          .card b {
+            display: block;
+            font-size: 28px;
+            color: #1f2933
+          }
+
+          .card.on {
+            border-color: #2f80ed;
+            background: #eef5ff
+          }
+
+          .tipos {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px;
+            margin-bottom: 12px
+          }
+
+          .tipos button {
+            border: 1px solid #d3d9e0;
+            background: #fff;
+            border-radius: 16px;
+            padding: 6px 14px;
+            cursor: pointer;
+            font: inherit
+          }
+
+          .tipos button.on {
+            background: #1f2933;
+            border-color: #1f2933;
+            color: #fff
+          }
+
+          .item {
+            background: #fff;
+            border-radius: 10px;
+            margin-bottom: 8px
+          }
+
+          .linha {
+            display: flex;
+            width: 100%;
+            gap: 16px;
+            align-items: center;
+            border: 0;
+            background: none;
+            padding: 12px 16px;
+            text-align: left;
+            cursor: pointer;
+            font: inherit;
+            color: inherit
+          }
+
+          .quem {
+            flex: 1;
+            min-width: 0
+          }
+
+          .quem b {
+            display: block
+          }
+
+          .sub {
+            color: #616e7c;
+            font-size: 13px
+          }
+
+          .valor {
+            width: 150px;
+            text-align: right;
+            font-weight: bold
+          }
+
+          .tit .valor {
+            width: auto
+          }
+
+          .card small {
+            display: block;
+            font-size: 13px
+          }
+
+          .tit {
+            display: grid;
+            grid-template-columns: 1fr 90px 110px 130px auto;
+            gap: 12px;
+            align-items: center;
+            padding: 8px 16px;
+            border-top: 1px solid #eef1f4;
+            font-size: 13px
+          }
+
+          .tit button {
+            border: 1px solid #d3d9e0;
+            background: #fff;
+            border-radius: 8px;
+            padding: 4px 10px;
+            cursor: pointer;
+            font: inherit
+          }
+
+          .itens {
+            padding: 0 16px 8px 32px;
+            font-size: 13px;
+            color: #616e7c
+          }
+
+          .itens div {
+            display: flex;
+            justify-content: space-between;
+            gap: 12px;
+            padding: 3px 0
+          }
+
+          .fone {
+            padding: 8px 16px;
+            border-top: 1px solid #eef1f4;
+            color: #616e7c
+          }
+
+          .dias {
+            width: 80px;
+            text-align: center;
+            border-radius: 14px;
+            padding: 4px 0;
+            background: #eef1f4;
+            font-size: 13px
+          }
+
+          .dias.velho {
+            background: #fdecea;
+            color: #a61b1b;
+            font-weight: bold
+          }
+
+          .det {
+            border-top: 1px solid #eef1f4;
+            padding: 12px 16px;
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+            gap: 10px
+          }
+
+          .det .todo {
+            grid-column: 1/-1;
+            white-space: pre-wrap
+          }
+
+          .det span {
+            display: block;
+            color: #616e7c;
+            font-size: 12px
+          }
+
+          .vazio {
+            text-align: center;
+            color: #616e7c;
+            padding: 30px
+          }
+
+          .abas {
+            display: flex;
+            gap: 4px;
+            border-bottom: 1px solid #d3d9e0;
+            margin-bottom: 16px
+          }
+
+          .abas button {
+            border: 0;
+            background: none;
+            padding: 8px 14px;
+            cursor: pointer;
+            font: inherit;
+            color: #616e7c;
+            border-bottom: 3px solid transparent
+          }
+
+          .abas button.on {
+            color: #1f2933;
+            font-weight: bold;
+            border-bottom-color: #2f80ed
+          }
+
+          .graficos {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+            gap: 12px
+          }
+
+          .graf {
+            background: #fff;
+            border-radius: 10px;
+            padding: 16px
+          }
+
+          .graf h2 {
+            font-size: 14px;
+            margin: 0;
+            color: #616e7c;
+            font-weight: normal
+          }
+
+          .graf .num {
+            font-size: 30px;
+            font-weight: bold;
+            margin: 4px 0
+          }
+
+          .barra {
+            display: grid;
+            grid-template-columns: 110px 1fr 120px;
+            gap: 8px;
+            align-items: center;
+            margin-top: 10px;
+            font-size: 13px
+          }
+
+          .trilho {
+            background: #eef1f4;
+            border-radius: 6px;
+            height: 12px
+          }
+
+          .trilho div {
+            background: #2f80ed;
+            border-radius: 6px;
+            height: 12px
+          }
+
+          .barra span:last-child {
+            text-align: right;
+            color: #616e7c
+          }
+
+          [hidden] {
+            display: none !important
+          }
+
+          .erro {
+            background: #fdecea;
+            color: #a61b1b;
+            padding: 10px;
+            border-radius: 6px
+          }
+
+          @media(max-width:600px) {
+            .tit {
+              grid-template-columns: 1fr 1fr
+            }
+
+            .valor {
+              width: auto
+            }
+          }
+        </style>
+      </head>
+
+      <body>
+
+        <c:catch var="erro">
+          <snk:query var="q" dataSource="MGEDS">
+            SELECT C.NUNOTA AS NUNOTA,
+            C.NUMNOTA AS NUMNOTA,
+            C.STATUSNOTA AS STATUSNOTA,
+            C.CODPARC AS CODPARC,
+            P.NOMEPARC AS CLIENTE,
+            NVL(V.APELIDO,'Sem vendedor') AS VENDEDOR,
+            NVL(E.NOMEFANTASIA,TO_CHAR(C.CODEMP)) AS EMPRESA,
+            TO_CHAR(C.DTNEG,'DD/MM/YYYY') AS DATA,
+            TRUNC(SYSDATE) - TRUNC(C.DTNEG) AS DIAS,
+            PR.DESCRPROD AS PRODUTO,
+            I.CODVOL AS UNIDADE,
+            I.QTDNEG - NVL(I.QTDENTREGUE,0) AS QTD,
+            ROUND((I.QTDNEG - NVL(I.QTDENTREGUE,0)) / NULLIF(I.QTDNEG,0) * (I.VLRTOT - NVL(I.VLRDESC,0)),2) AS VALOR
+            FROM TGFCAB C
+            INNER JOIN TGFITE I ON I.NUNOTA = C.NUNOTA
+            INNER JOIN TGFPRO PR ON PR.CODPROD = I.CODPROD
+            INNER JOIN TGFPAR P ON P.CODPARC = C.CODPARC
+            LEFT JOIN TGFVEN V ON V.CODVEND = C.CODVEND
+            LEFT JOIN TSIEMP E ON E.CODEMP = C.CODEMP
+            WHERE C.TIPMOV = 'P'
+            AND C.PENDENTE = 'S'
+            AND I.PENDENTE = 'S'
+            AND I.SEQUENCIA > 0
+            AND NVL(I.USOPROD,'R') <> 'D'
+              AND I.QTDNEG > NVL(I.QTDENTREGUE,0)
+              ORDER BY C.DTNEG, C.NUNOTA, I.SEQUENCIA
+          </snk:query>
+        </c:catch>
+
+        <div class="topo">
+          <h1>Carteira de pedidos</h1><input type="search" id="busca" placeholder="Buscar cliente, pedido ou produto">
+        </div>
+        <div class="abas" id="abas"></div>
+        <c:if test="${not empty erro}">
+          <div class="erro">Não foi possível consultar os pedidos:
+            <c:out value="${erro}" />
+          </div>
+        </c:if>
+
+        <table id="dados" hidden>
+          <tbody>
+            <c:forEach items="${q.rows}" var="r">
+              <tr>
+                <td>
+                  <c:out value="${r.NUNOTA}" />
+                </td>
+                <td>
+                  <c:out value="${r.NUMNOTA}" />
+                </td>
+                <td>
+                  <c:out value="${r.STATUSNOTA}" />
+                </td>
+                <td>
+                  <c:out value="${r.CODPARC}" />
+                </td>
+                <td>
+                  <c:out value="${r.CLIENTE}" />
+                </td>
+                <td>
+                  <c:out value="${r.VENDEDOR}" />
+                </td>
+                <td>
+                  <c:out value="${r.EMPRESA}" />
+                </td>
+                <td>
+                  <c:out value="${r.DATA}" />
+                </td>
+                <td>
+                  <c:out value="${r.DIAS}" />
+                </td>
+                <td>
+                  <c:out value="${r.PRODUTO}" />
+                </td>
+                <td>
+                  <c:out value="${r.UNIDADE}" />
+                </td>
+                <td>
+                  <c:out value="${r.QTD}" />
+                </td>
+                <td>
+                  <c:out value="${r.VALOR}" />
+                </td>
+              </tr>
+            </c:forEach>
+          </tbody>
+        </table>
+
+        <div id="titulos">
+          <div class="cards" id="cards"></div>
+          <div class="tipos" id="tipos"></div>
+          <div id="lista"></div>
+        </div>
+        <div class="graficos" id="graficos" hidden></div>
+        <script>
+          var CAMPOS=['NUNOTA','NUMNOTA','STATUSNOTA','CODPARC','CLIENTE','VENDEDOR','EMPRESA','DATA','DIAS','PRODUTO','UNIDADE','QTD','VALOR'];
 function linhas(id){return Array.prototype.slice.call(document.querySelectorAll('#'+id+' tbody tr'));}
 var DADOS=linhas('dados').map(function(tr){
   var o={};Array.prototype.forEach.call(tr.cells,function(td,i){o[CAMPOS[i]]=td.textContent.trim();});
@@ -210,6 +524,7 @@ function desenha(){
 }
 $('busca').oninput=desenha;
 desenha();
-</script>
-</body>
-</html>
+        </script>
+      </body>
+
+      </html>

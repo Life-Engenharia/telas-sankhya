@@ -1,94 +1,279 @@
 <%@ page language="java" contentType="text/html; charset=UTF-8" pageEncoding="UTF-8" isELIgnored="false" %>
-<%@ taglib uri="http://java.sun.com/jstl/core_rt" prefix="c" %>
-<%@ taglib uri="/WEB-INF/tld/sankhyaUtil.tld" prefix="snk" %>
-<!DOCTYPE html>
-<html lang="pt-BR">
-<head>
-<meta charset="UTF-8">
-<title>Painel de Manutenção</title>
-<snk:load/>
-<style>
-body{font-family:Roboto,Arial,sans-serif;margin:0;padding:14px;background:#f4f6f8;color:#1f2933;font-size:13px}
-h1{font-size:18px;margin:0 0 10px}
-.filtros{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
-.filtros label{display:flex;flex-direction:column;font-size:11px;color:#616e7c}
-.filtros select,.filtros input,.filtros button{padding:5px;border:1px solid #cbd2d9;border-radius:4px;background:#fff;font-size:13px}
-.filtros button{align-self:flex-end;cursor:pointer}
-.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-bottom:12px}
-.card{background:#fff;border-radius:6px;padding:10px 12px;border-left:4px solid #2f80ed;cursor:pointer;box-shadow:0 1px 2px rgba(0,0,0,.08)}
-.card b{display:block;font-size:24px}
-.card.on{outline:2px solid #2f80ed}
-.abas button{border:0;background:#e4e7eb;padding:7px 14px;margin-right:4px;border-radius:6px 6px 0 0;cursor:pointer}
-.abas button.on{background:#fff;font-weight:bold}
-.wrap{background:#fff;overflow:auto}
-table.lista{width:100%;border-collapse:collapse}
-.lista th,.lista td{padding:6px 8px;border-bottom:1px solid #e4e7eb;text-align:left;vertical-align:top}
-.lista th{cursor:pointer;background:#fafbfc;white-space:nowrap}
-.lista tbody tr{cursor:pointer}
-.lista tbody tr:hover{background:#eef5ff}
-.tag{display:inline-block;padding:1px 6px;border-radius:8px;font-size:11px;background:#fdecea;color:#a61b1b;margin-right:3px}
-.velho{color:#a61b1b;font-weight:bold}
-.det td{background:#f8fafc;white-space:pre-wrap}
-.erro{background:#fdecea;color:#a61b1b;padding:10px;border-radius:6px}
-</style>
-</head>
-<body>
+  <%@ taglib uri="http://java.sun.com/jstl/core_rt" prefix="c" %>
+    <%@ taglib uri="/WEB-INF/tld/sankhyaUtil.tld" prefix="snk" %>
+      <!DOCTYPE html>
+      <html lang="pt-BR">
 
-<c:catch var="erro">
-<snk:query var="q" dataSource="MGEDS">
-SELECT S.NUMOS AS NUMOS,
-       TO_CHAR(S.DTABERTURA,'YYYY-MM-DD') AS ABERTURA,
-       TO_CHAR(S.DHPREVISTA,'YYYY-MM-DD') AS PREVISTA,
-       TO_CHAR(S.DHFECHAMENTO,'YYYY-MM-DD') AS FECHAMENTO,
-       TRUNC(NVL(S.DHFECHAMENTO,SYSDATE)) - TRUNC(S.DTABERTURA) AS DIASFIM,
-       TRUNC(SYSDATE) - TRUNC(S.DTABERTURA) AS DIAS,
-       S.STATUSOS AS STATUSOS,
-       S.TIPO AS TIPO,
-       (SELECT MAX(O.OPCAO) FROM TDDOPC O JOIN TDDCAM C ON C.NUCAMPO = O.NUCAMPO
-         WHERE C.NOMETAB = 'DH_OSCORDSER' AND C.NOMECAMPO = 'STATUSSERVICO' AND O.VALOR = S.STATUSSERVICO) AS ETAPA,
-       EMP.NOMEFANTASIA AS EMPRESA,
-       PAR.NOMEPARC AS CLIENTE,
-       T.TIPOOS AS SERVICO,
-       USU.NOMEUSU AS TECNICO,
-       E.DESCREQUIP AS EQUIPAMENTO,
-       E.AD_MARCA AS MARCA,
-       E.AD_CARGATERMICA AS CARGA,
-       DBMS_LOB.SUBSTR(S.DESCRSERV,500,1) AS DIAGNOSTICO
-  FROM DH_OSCORDSER S
-  LEFT JOIN TSIEMP EMP ON EMP.CODEMP = S.CODEMP
-  LEFT JOIN TGFPAR PAR ON PAR.CODPARC = S.CODPARC
-  LEFT JOIN DH_OSCTIPORD T ON T.CODTIPODEOS = S.CODTIPODEOS
-  LEFT JOIN TSIUSU USU ON USU.CODUSU = S.CODUSURESPOFICINA
-  LEFT JOIN DH_EQUIPAMENTO E ON E.ID_EQUIPAMENTO = S.CODEQUIPAMENTO
- ORDER BY S.DTABERTURA
-</snk:query>
-</c:catch>
+      <head>
+        <meta charset="UTF-8">
+        <title>Painel de Manutenção</title>
+        <snk:load />
+        <style>
+          body {
+            font-family: Roboto, Arial, sans-serif;
+            margin: 0;
+            padding: 14px;
+            background: #f4f6f8;
+            color: #1f2933;
+            font-size: 13px
+          }
 
-<h1>Painel de Manutenção</h1>
-<c:if test="${not empty erro}"><div class="erro">Não foi possível consultar as ordens de serviço: <c:out value="${erro}"/></div></c:if>
+          h1 {
+            font-size: 18px;
+            margin: 0 0 10px
+          }
 
-<table id="dados" hidden><tbody>
-<c:forEach items="${q.rows}" var="r">
-<tr><td><c:out value="${r.NUMOS}"/></td><td><c:out value="${r.ABERTURA}"/></td><td><c:out value="${r.PREVISTA}"/></td><td><c:out value="${r.FECHAMENTO}"/></td><td><c:out value="${r.DIASFIM}"/></td><td><c:out value="${r.DIAS}"/></td><td><c:out value="${r.STATUSOS}"/></td><td><c:out value="${r.TIPO}"/></td><td><c:out value="${r.ETAPA}"/></td><td><c:out value="${r.EMPRESA}"/></td><td><c:out value="${r.CLIENTE}"/></td><td><c:out value="${r.SERVICO}"/></td><td><c:out value="${r.TECNICO}"/></td><td><c:out value="${r.EQUIPAMENTO}"/></td><td><c:out value="${r.MARCA}"/></td><td><c:out value="${r.CARGA}"/></td><td><c:out value="${r.DIAGNOSTICO}"/></td></tr>
-</c:forEach>
-</tbody></table>
+          .filtros {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin-bottom: 12px
+          }
 
-<div class="filtros">
-<label>Abertura de<input type="date" id="de"></label>
-<label>até<input type="date" id="ate"></label>
-<label>Empresa<select id="EMPRESA"></select></label>
-<label>Tipo de serviço<select id="SERVICO"></select></label>
-<label>Situação<select id="SITUACAO"></select></label>
-<label>Técnico<select id="TECNICO"></select></label>
-<label>Buscar<input type="text" id="busca" placeholder="OS, cliente, equipamento"></label>
-<button id="limpar" type="button">Limpar</button>
-</div>
-<div class="cards" id="cards"></div>
-<div class="abas" id="abas"></div>
-<div class="wrap"><table class="lista"><thead><tr id="cab"></tr></thead><tbody id="corpo"></tbody></table></div>
+          .filtros label {
+            display: flex;
+            flex-direction: column;
+            font-size: 11px;
+            color: #616e7c
+          }
 
-<script>
-var CAMPOS=['NUMOS','ABERTURA','PREVISTA','FECHAMENTO','DIASFIM','DIAS','STATUSOS','TIPO','ETAPA','EMPRESA','CLIENTE','SERVICO','TECNICO','EQUIPAMENTO','MARCA','CARGA','DIAGNOSTICO'];
+          .filtros select,
+          .filtros input,
+          .filtros button {
+            padding: 5px;
+            border: 1px solid #cbd2d9;
+            border-radius: 4px;
+            background: #fff;
+            font-size: 13px
+          }
+
+          .filtros button {
+            align-self: flex-end;
+            cursor: pointer
+          }
+
+          .cards {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 10px;
+            margin-bottom: 12px
+          }
+
+          .card {
+            background: #fff;
+            border-radius: 6px;
+            padding: 10px 12px;
+            border-left: 4px solid #2f80ed;
+            cursor: pointer;
+            box-shadow: 0 1px 2px rgba(0, 0, 0, .08)
+          }
+
+          .card b {
+            display: block;
+            font-size: 24px
+          }
+
+          .card.on {
+            outline: 2px solid #2f80ed
+          }
+
+          .abas button {
+            border: 0;
+            background: #e4e7eb;
+            padding: 7px 14px;
+            margin-right: 4px;
+            border-radius: 6px 6px 0 0;
+            cursor: pointer
+          }
+
+          .abas button.on {
+            background: #fff;
+            font-weight: bold
+          }
+
+          .wrap {
+            background: #fff;
+            overflow: auto
+          }
+
+          table.lista {
+            width: 100%;
+            border-collapse: collapse
+          }
+
+          .lista th,
+          .lista td {
+            padding: 6px 8px;
+            border-bottom: 1px solid #e4e7eb;
+            text-align: left;
+            vertical-align: top
+          }
+
+          .lista th {
+            cursor: pointer;
+            background: #fafbfc;
+            white-space: nowrap
+          }
+
+          .lista tbody tr {
+            cursor: pointer
+          }
+
+          .lista tbody tr:hover {
+            background: #eef5ff
+          }
+
+          .tag {
+            display: inline-block;
+            padding: 1px 6px;
+            border-radius: 8px;
+            font-size: 11px;
+            background: #fdecea;
+            color: #a61b1b;
+            margin-right: 3px
+          }
+
+          .velho {
+            color: #a61b1b;
+            font-weight: bold
+          }
+
+          .det td {
+            background: #f8fafc;
+            white-space: pre-wrap
+          }
+
+          .erro {
+            background: #fdecea;
+            color: #a61b1b;
+            padding: 10px;
+            border-radius: 6px
+          }
+        </style>
+      </head>
+
+      <body>
+
+        <c:catch var="erro">
+          <snk:query var="q" dataSource="MGEDS">
+            SELECT S.NUMOS AS NUMOS,
+            TO_CHAR(S.DTABERTURA,'YYYY-MM-DD') AS ABERTURA,
+            TO_CHAR(S.DHPREVISTA,'YYYY-MM-DD') AS PREVISTA,
+            TO_CHAR(S.DHFECHAMENTO,'YYYY-MM-DD') AS FECHAMENTO,
+            TRUNC(NVL(S.DHFECHAMENTO,SYSDATE)) - TRUNC(S.DTABERTURA) AS DIASFIM,
+            TRUNC(SYSDATE) - TRUNC(S.DTABERTURA) AS DIAS,
+            S.STATUSOS AS STATUSOS,
+            S.TIPO AS TIPO,
+            (SELECT MAX(O.OPCAO) FROM TDDOPC O JOIN TDDCAM C ON C.NUCAMPO = O.NUCAMPO
+            WHERE C.NOMETAB = 'DH_OSCORDSER' AND C.NOMECAMPO = 'STATUSSERVICO' AND O.VALOR = S.STATUSSERVICO) AS ETAPA,
+            EMP.NOMEFANTASIA AS EMPRESA,
+            PAR.NOMEPARC AS CLIENTE,
+            T.TIPOOS AS SERVICO,
+            USU.NOMEUSU AS TECNICO,
+            E.DESCREQUIP AS EQUIPAMENTO,
+            E.AD_MARCA AS MARCA,
+            E.AD_CARGATERMICA AS CARGA,
+            DBMS_LOB.SUBSTR(S.DESCRSERV,500,1) AS DIAGNOSTICO
+            FROM DH_OSCORDSER S
+            LEFT JOIN TSIEMP EMP ON EMP.CODEMP = S.CODEMP
+            LEFT JOIN TGFPAR PAR ON PAR.CODPARC = S.CODPARC
+            LEFT JOIN DH_OSCTIPORD T ON T.CODTIPODEOS = S.CODTIPODEOS
+            LEFT JOIN TSIUSU USU ON USU.CODUSU = S.CODUSURESPOFICINA
+            LEFT JOIN DH_EQUIPAMENTO E ON E.ID_EQUIPAMENTO = S.CODEQUIPAMENTO
+            ORDER BY S.DTABERTURA
+          </snk:query>
+        </c:catch>
+
+        <h1>Painel de Manutenção</h1>
+        <c:if test="${not empty erro}">
+          <div class="erro">Não foi possível consultar as ordens de serviço:
+            <c:out value="${erro}" />
+          </div>
+        </c:if>
+
+        <table id="dados" hidden>
+          <tbody>
+            <c:forEach items="${q.rows}" var="r">
+              <tr>
+                <td>
+                  <c:out value="${r.NUMOS}" />
+                </td>
+                <td>
+                  <c:out value="${r.ABERTURA}" />
+                </td>
+                <td>
+                  <c:out value="${r.PREVISTA}" />
+                </td>
+                <td>
+                  <c:out value="${r.FECHAMENTO}" />
+                </td>
+                <td>
+                  <c:out value="${r.DIASFIM}" />
+                </td>
+                <td>
+                  <c:out value="${r.DIAS}" />
+                </td>
+                <td>
+                  <c:out value="${r.STATUSOS}" />
+                </td>
+                <td>
+                  <c:out value="${r.TIPO}" />
+                </td>
+                <td>
+                  <c:out value="${r.ETAPA}" />
+                </td>
+                <td>
+                  <c:out value="${r.EMPRESA}" />
+                </td>
+                <td>
+                  <c:out value="${r.CLIENTE}" />
+                </td>
+                <td>
+                  <c:out value="${r.SERVICO}" />
+                </td>
+                <td>
+                  <c:out value="${r.TECNICO}" />
+                </td>
+                <td>
+                  <c:out value="${r.EQUIPAMENTO}" />
+                </td>
+                <td>
+                  <c:out value="${r.MARCA}" />
+                </td>
+                <td>
+                  <c:out value="${r.CARGA}" />
+                </td>
+                <td>
+                  <c:out value="${r.DIAGNOSTICO}" />
+                </td>
+              </tr>
+            </c:forEach>
+          </tbody>
+        </table>
+
+        <div class="filtros">
+          <label>Abertura de<input type="date" id="de"></label>
+          <label>até<input type="date" id="ate"></label>
+          <label>Empresa<select id="EMPRESA"></select></label>
+          <label>Tipo de serviço<select id="SERVICO"></select></label>
+          <label>Situação<select id="SITUACAO"></select></label>
+          <label>Técnico<select id="TECNICO"></select></label>
+          <label>Buscar<input type="text" id="busca" placeholder="OS, cliente, equipamento"></label>
+          <button id="limpar" type="button">Limpar</button>
+        </div>
+        <div class="cards" id="cards"></div>
+        <div class="abas" id="abas"></div>
+        <div class="wrap">
+          <table class="lista">
+            <thead>
+              <tr id="cab"></tr>
+            </thead>
+            <tbody id="corpo"></tbody>
+          </table>
+        </div>
+
+        <script>
+          var CAMPOS=['NUMOS','ABERTURA','PREVISTA','FECHAMENTO','DIASFIM','DIAS','STATUSOS','TIPO','ETAPA','EMPRESA','CLIENTE','SERVICO','TECNICO','EQUIPAMENTO','MARCA','CARGA','DIAGNOSTICO'];
 var SIT={A:'Em manutenção',P:'Pendente',E:'Encerrada'};
 var DADOS=Array.prototype.map.call(document.querySelectorAll('#dados tr'),function(tr){
   var o={};Array.prototype.forEach.call(tr.cells,function(td,i){o[CAMPOS[i]]=td.textContent.trim();});
@@ -176,6 +361,7 @@ function desenha(){
 ['de','ate','EMPRESA','SERVICO','SITUACAO','TECNICO','busca'].forEach(function(i){$(i).oninput=desenha;$(i).onchange=desenha;});
 $('limpar').onclick=function(){['de','ate','EMPRESA','SERVICO','SITUACAO','TECNICO','busca'].forEach(function(i){$(i).value='';});estado.card='';desenha();};
 desenha();
-</script>
-</body>
-</html>
+        </script>
+      </body>
+
+      </html>
